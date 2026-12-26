@@ -107,6 +107,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+        elif u.path in ("/privacy-policy.html", "/app-ads.txt"):
+            body = open(os.path.join(BASE, os.path.basename(u.path)), "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8" if u.path.endswith(".html") else "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif u.path == "/api/health":
             self.send_json({"ok": True, "ytdlp": os.path.exists(YTDLP) or bool(shutil.which("yt-dlp"))})
         elif u.path == "/api/download":
