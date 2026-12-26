@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikTok下載器-大起司｜全能影片下載</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  background:linear-gradient(160deg,#1a1a2e,#16213e);color:#fff;min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:32px 18px 48px;text-align:center}
+  .logo{font-size:56px} h1{margin:6px 0 4px;font-size:30px} h1 .y{color:#FFC93C}
+  .sub{color:#c9d1e0;margin:0 0 18px}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+  .chip{background:rgba(255,201,60,.14);border:1px solid rgba(255,201,60,.45);color:#FFC93C;
+  padding:5px 14px;border-radius:999px;font-size:14px}
+  .box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}
+  input{width:100%;padding:15px;border-radius:12px;border:2px solid #FFC93C;font-size:16px;
+  background:#fff;color:#222;outline:none}
+  .row{display:flex;gap:10px;margin-top:12px}
+  button{flex:1;padding:15px;border:0;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
+  .main{background:#FFC93C;color:#4a3200} .ghost{background:rgba(255,255,255,.12);color:#fff}
+  button:disabled{opacity:.5;cursor:wait}
+  #status{margin-top:14px;color:#c9d1e0;min-height:22px;word-break:break-all}
+  #status.err{color:#ff9b9b}
+  #card{display:none;margin-top:18px;text-align:left;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);border-radius:18px;overflow:hidden}
+  #card img{width:100%;display:block;max-height:340px;object-fit:cover;background:#000}
+  #card .meta{padding:14px 16px} #title{font-size:18px;font-weight:700;line-height:1.4}
+  #by{color:#c9d1e0;font-size:14px;margin-top:4px}
+  #card .row{padding:0 16px 16px;margin:0}
+  .note{margin-top:26px;color:#8b95ab;font-size:13px;line-height:1.7;text-align:left}
+  .slogan{color:#FFC93C;font-weight:700;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">🧀</div>
+  <h1>全能下載器<span class="y">-大起司</span></h1>
+  <p class="sub">貼上連結，一鍵下載影片或音檔</p>
+  <div class="chips"><span class="chip">TikTok</span><span class="chip">Instagram</span>
+  <span class="chip">YouTube</span><span class="chip">X</span><span class="chip">Facebook</span></div>
+
+  <div class="box">
+    <input id="url" type="url" placeholder="把影片連結貼在這裡…" autocomplete="off">
+    <div class="row">
+      <button class="main" id="go">讀取影片</button>
+      <button class="ghost" id="clear" style="flex:0 0 84px">清除</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div id="card">
+    <img id="thumb" alt="">
+    <div class="meta"><div id="title"></div><div id="by"></div></div>
+    <div class="row">
+      <button class="main" id="dlVideo">⬇ 下載影片</button>
+      <button class="ghost" id="dlAudio">🎵 只下載音檔</button>
+    </div>
+  </div>
+
+  <p class="slogan">滑一支、按一下，慢慢來最穩。按太快，真的來不及。</p>
+  <p class="note">聲明：本工具僅供下載你自己擁有或已取得授權的公開內容，請尊重著作權與各平台服務條款。
+  本工具不儲存任何影片、不收集帳號密碼，與 TikTok、Instagram、YouTube、X、Facebook 無關聯。
+  私人、付費或需登入的內容無法下載。下載後如何使用，由使用者自行負責。</p>
+</div>
+<script>
+const $=id=>document.getElementById(id); let cur="";
+function setStatus(t,err){$("status").textContent=t;$("status").className=err?"err":"";}
+function fmtDur(s){if(!s)return"";s=Math.round(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+async function read(){
+  const url=$("url").value.trim(); if(!url){setStatus("先貼連結喔",1);return;}
+  $("go").disabled=true; $("card").style.display="none"; setStatus("正在讀取影片…");
+  try{
+    const r=await fetch("/api/info",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"讀取失敗");
+    cur=url;
+    $("thumb").src=d.thumbnail||""; $("thumb").style.display=d.thumbnail?"block":"none";
+    $("title").textContent=d.title;
+    $("by").textContent=[d.platform,d.uploader,fmtDur(d.duration)].filter(Boolean).join(" · ");
+    $("card").style.display="block"; setStatus("讀好了，選下面下載 👇");
+  }catch(e){setStatus(e.message,1);}
+  $("go").disabled=false;
+}
+function dl(type){ if(!cur)return; setStatus("下載中，大檔案要等一下…");
+  location.href="/api/download?type="+type+"&url="+encodeURIComponent(cur); }
+$("go").onclick=read;
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")read();});
+$("url").addEventListener("paste",()=>setTimeout(read,50));
+$("clear").onclick=()=>{$("url").value="";cur="";$("card").style.display="none";setStatus("");$("url").focus();};
+$("dlVideo").onclick=()=>dl("video"); $("dlAudio").onclick=()=>dl("audio");
+</script>
+</body>
+</html>
